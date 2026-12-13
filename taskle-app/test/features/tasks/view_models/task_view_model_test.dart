@@ -4,9 +4,18 @@ import 'package:taskle_app/src/features/tasks/exceptions/task_exception.dart';
 import 'package:taskle_app/src/features/tasks/models/task_model.dart';
 import 'package:taskle_app/src/features/tasks/view_models/task_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 
-import '../task_mocks.mocks.dart';
+import 'package:taskle_app/src/common/services/connection_service.dart';
+import 'package:taskle_app/src/common/services/http_service.dart';
+import 'package:taskle_app/src/features/tasks/repositories/task_repository.dart';
+
+class MockConnectionService extends Mock implements ConnectionService {}
+class MockHttpService extends Mock implements HttpService {}
+class MockTaskRepository extends Mock implements TaskRepository {}
+class MockTaskViewModel extends Mock implements TaskViewModel {}
+
+
 
 void main() {
   late MockTaskRepository mockRepository;
@@ -22,10 +31,10 @@ void main() {
   );
 
   setUpAll(() {
-    provideDummy<ResultPattern<List<TaskModel>, TaskException>>(
+    registerFallbackValue(
       ErrorResult(error: TaskException('dummy')),
     );
-    provideDummy<ResultPattern<TaskModel, TaskException>>(
+    registerFallbackValue(
       ErrorResult(error: TaskException('dummy')),
     );
   });
@@ -33,9 +42,9 @@ void main() {
   setUp(() {
     mockRepository = MockTaskRepository();
     viewModel = TaskViewModelImpl(taskRepository: mockRepository);
-    when(mockRepository.findLocalTasks())
+    when(() => mockRepository.findLocalTasks())
         .thenAnswer((_) async => SuccessResult(value: <TaskModel>[]));
-    when(mockRepository.isOnline).thenReturn(true);
+    when(() => mockRepository.isOnline).thenReturn(true);
   });
 
   tearDown(() => viewModel.dispose());
@@ -47,7 +56,7 @@ void main() {
   });
 
   test('getAllTasks success', () async {
-    when(mockRepository.findAllTasks())
+    when(() => mockRepository.findAllTasks())
         .thenAnswer((_) async => SuccessResult(value: [sampleTask]));
 
     await viewModel.getAllTasks();
@@ -60,16 +69,16 @@ void main() {
 
   test('createTask refreshes list on success', () async {
     when(
-      mockRepository.createTask(
-        title: anyNamed('title'),
-        content: anyNamed('content'),
+      () => mockRepository.createTask(
+        title: any(named: 'title'),
+        content: any(named: 'content'),
       ),
     ).thenAnswer((_) async => SuccessResult(value: sampleTask));
-    when(mockRepository.findAllTasks())
+    when(() => mockRepository.findAllTasks())
         .thenAnswer((_) async => SuccessResult(value: [sampleTask]));
 
     await viewModel.createTask(title: 'T', content: 'Content long enough');
 
-    verify(mockRepository.findAllTasks()).called(1);
+    verify(() => mockRepository.findAllTasks()).called(1);
   });
 }

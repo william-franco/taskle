@@ -5,9 +5,24 @@ import 'package:taskle_app/src/features/auth/models/auth_model.dart';
 import 'package:taskle_app/src/features/auth/models/user_model.dart';
 import 'package:taskle_app/src/features/auth/view_models/login_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 
-import '../auth_mocks.mocks.dart';
+import 'package:taskle_app/src/common/services/connection_service.dart';
+import 'package:taskle_app/src/common/services/http_service.dart';
+import 'package:taskle_app/src/common/services/storage_service.dart';
+import 'package:taskle_app/src/features/auth/repositories/auth_repository.dart';
+import 'package:taskle_app/src/features/auth/view_models/auth_session_view_model.dart';
+import 'package:taskle_app/src/features/auth/view_models/register_view_model.dart';
+
+class MockConnectionService extends Mock implements ConnectionService {}
+class MockHttpService extends Mock implements HttpService {}
+class MockStorageService extends Mock implements StorageService {}
+class MockAuthRepository extends Mock implements AuthRepository {}
+class MockLoginViewModel extends Mock implements LoginViewModel {}
+class MockRegisterViewModel extends Mock implements RegisterViewModel {}
+class MockAuthSessionViewModel extends Mock implements AuthSessionViewModel {}
+
+
 
 void main() {
   late MockAuthRepository mockRepository;
@@ -25,7 +40,7 @@ void main() {
   );
 
   setUpAll(() {
-    provideDummy<ResultPattern<AuthModel, AuthException>>(
+    registerFallbackValue(
       ErrorResult(error: AuthException('dummy')),
     );
   });
@@ -43,9 +58,9 @@ void main() {
 
   test('login success emits SuccessState', () async {
     when(
-      mockRepository.login(
-        email: anyNamed('email'),
-        password: anyNamed('password'),
+      () => mockRepository.login(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
       ),
     ).thenAnswer((_) async => SuccessResult(value: authModel));
 
@@ -56,9 +71,9 @@ void main() {
 
   test('login error emits ErrorState', () async {
     when(
-      mockRepository.login(
-        email: anyNamed('email'),
-        password: anyNamed('password'),
+      () => mockRepository.login(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
       ),
     ).thenAnswer(
       (_) async => ErrorResult(error: AuthException('Invalid credentials')),

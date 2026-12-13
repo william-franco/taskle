@@ -5,9 +5,18 @@ import 'package:taskle_app/src/features/tasks/exceptions/task_exception.dart';
 import 'package:taskle_app/src/features/tasks/models/task_model.dart';
 import 'package:taskle_app/src/features/tasks/repositories/task_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 
-import '../task_mocks.mocks.dart';
+import 'package:taskle_app/src/common/services/connection_service.dart';
+import 'package:taskle_app/src/common/services/http_service.dart';
+import 'package:taskle_app/src/features/tasks/view_models/task_view_model.dart';
+
+class MockConnectionService extends Mock implements ConnectionService {}
+class MockHttpService extends Mock implements HttpService {}
+class MockTaskRepository extends Mock implements TaskRepository {}
+class MockTaskViewModel extends Mock implements TaskViewModel {}
+
+
 
 /// In-memory implementation mirroring the SQLite data source behavior.
 class FakeTaskLocalDataSource implements TaskLocalDataSource {
@@ -133,9 +142,9 @@ void main() {
       httpService: mockHttp,
       localDataSource: local,
     );
-    when(mockConnection.isConnected).thenAnswer((_) => online);
-    when(mockConnection.checkConnection()).thenAnswer((_) async {});
-    when(mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
+    when(() => mockConnection.isConnected).thenAnswer((_) => online);
+    when(() => mockConnection.checkConnection()).thenAnswer((_) async {});
+    when(() => mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
       (_) async => (statusCode: 200, data: <dynamic>[], error: null),
     );
   });
@@ -156,7 +165,7 @@ void main() {
 
   test('findAllTasks pulls remote tasks into the local cache', () async {
     when(
-      mockHttp.getData(path: ApiConstant.tasks),
+      () => mockHttp.getData(path: ApiConstant.tasks),
     ).thenAnswer((_) async => (statusCode: 200, data: [json(10)], error: null));
 
     final result = await repository.findAllTasks();
@@ -170,7 +179,7 @@ void main() {
 
   test('findAllTasks returns cached tasks when offline', () async {
     when(
-      mockHttp.getData(path: ApiConstant.tasks),
+      () => mockHttp.getData(path: ApiConstant.tasks),
     ).thenAnswer((_) async => (statusCode: 200, data: [json(10)], error: null));
     await repository.findAllTasks();
 
@@ -180,7 +189,7 @@ void main() {
     final tasks =
         (result as SuccessResult<List<TaskModel>, TaskException>).value;
     expect(tasks, hasLength(1));
-    verify(mockHttp.getData(path: ApiConstant.tasks)).called(1);
+    verify(() => mockHttp.getData(path: ApiConstant.tasks)).called(1);
   });
 
   test('createTask offline is stored locally and queued', () async {
@@ -192,7 +201,7 @@ void main() {
     expect(task.syncState, TaskSyncState.created);
     expect(task.remoteId, isNull);
     verifyNever(
-      mockHttp.postData(path: anyNamed('path'), body: anyNamed('body')),
+      () => mockHttp.postData(path: any(named: 'path'), body: any(named: 'body')),
     );
   });
 
@@ -205,12 +214,12 @@ void main() {
           (created as SuccessResult<TaskModel, TaskException>).value.id;
 
       online = true;
-      when(mockHttp.postData(path: ApiConstant.tasks, body: anyNamed('body')))
+      when(() => mockHttp.postData(path: ApiConstant.tasks, body: any(named: 'body')))
           .thenAnswer(
             (_) async =>
                 (statusCode: 201, data: json(99, title: 'A'), error: null),
           );
-      when(mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
+      when(() => mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
         (_) async =>
             (statusCode: 200, data: [json(99, title: 'A')], error: null),
       );
@@ -238,7 +247,7 @@ void main() {
   test(
     'update offline sends clientUpdatedAt (last-write-wins) on sync',
     () async {
-      when(mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
+      when(() => mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
         (_) async => (statusCode: 200, data: [json(10)], error: null),
       );
       await repository.findAllTasks();
@@ -255,9 +264,9 @@ void main() {
 
       online = true;
       when(
-        mockHttp.putData(
+        () => mockHttp.putData(
           path: '${ApiConstant.tasks}/10',
-          body: anyNamed('body'),
+          body: any(named: 'body'),
         ),
       ).thenAnswer(
         (_) async => (
@@ -272,15 +281,15 @@ void main() {
       );
       await repository.syncTasks(pull: false);
 
-      verify(
-        mockHttp.putData(
+      final putCaptured = verify(
+        () => mockHttp.putData(
           path: '${ApiConstant.tasks}/10',
-          body: argThat(
-            containsPair('clientUpdatedAt', isA<String>()),
-            named: 'body',
-          ),
+          body: captureAny(named: 'body'),
         ),
-      ).called(1);
+      ).captured;
+      expect(putCaptured, hasLength(1));
+      final body = putCaptured.single as Map<String, dynamic>;
+      expect(body['clientUpdatedAt'], isA<String>());
       final task = (await local.getById(id))!;
       expect(task.title, 'Server');
       expect(task.isPendingSync, isFalse);
@@ -289,7 +298,7 @@ void main() {
 
   test('delete offline is pushed later and removes the row', () async {
     when(
-      mockHttp.getData(path: ApiConstant.tasks),
+      () => mockHttp.getData(path: ApiConstant.tasks),
     ).thenAnswer((_) async => (statusCode: 200, data: [json(10)], error: null));
     await repository.findAllTasks();
     final id = local.rows.keys.first;
@@ -300,7 +309,7 @@ void main() {
     expect(await local.getPending(), hasLength(1));
 
     online = true;
-    when(mockHttp.deleteData(path: '${ApiConstant.tasks}/10')).thenAnswer(
+    when(() => mockHttp.deleteData(path: '${ApiConstant.tasks}/10')).thenAnswer(
       (_) async => (
         statusCode: 200,
         data: {'title': 't', 'description': 'd'},
@@ -317,7 +326,7 @@ void main() {
     await repository.createTask(title: 'A', content: 'B');
     online = true;
     when(
-      mockHttp.postData(path: ApiConstant.tasks, body: anyNamed('body')),
+      () => mockHttp.postData(path: ApiConstant.tasks, body: any(named: 'body')),
     ).thenAnswer((_) async => (statusCode: null, data: null, error: 'timeout'));
 
     expect(await repository.syncTasks(), isFalse);
