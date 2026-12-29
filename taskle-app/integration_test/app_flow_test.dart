@@ -57,7 +57,8 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('register, create task with live API', (tester) async {
-    final ciSmoke = bool.fromEnvironment('CI_SMOKE') ||
+    final ciSmoke =
+        bool.fromEnvironment('CI_SMOKE') ||
         Platform.environment['GITHUB_ACTIONS'] == 'true';
 
     await app.main();

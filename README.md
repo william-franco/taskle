@@ -6,7 +6,7 @@ Lista de tarefas full-stack: cadastro, login e CRUD de tarefas privadas por usu�
 
 | Camada | Tecnologia | Descrição |
 |--------|------------|-----------|
-| App | Flutter 3.13+ | Auth, lista de tarefas, criar/editar/excluir, configurações |
+| App | Dart SDK ^3.14.4 | Auth, lista de tarefas, criar/editar/excluir, configurações |
 | API | .NET 10 Minimal API | REST com JWT; tarefas escopadas ao usuário logado |
 | Banco | SQLite + EF Core | Migrations automáticas na subida; `taskle.db` |
 
@@ -28,7 +28,7 @@ Documentação complementar:
 ## Pré-requisitos
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Flutter 3.13+](https://flutter.dev/docs/get-started/install)
+- [Dart SDK ^3.14.4](https://dart.dev/get-dart) (via [Flutter SDK](https://flutter.dev/docs/get-started/install))
 
 ## Quick start
 

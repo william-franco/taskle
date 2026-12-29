@@ -12,11 +12,12 @@ import 'package:taskle_app/src/common/services/http_service.dart';
 import 'package:taskle_app/src/features/tasks/view_models/task_view_model.dart';
 
 class MockConnectionService extends Mock implements ConnectionService {}
+
 class MockHttpService extends Mock implements HttpService {}
+
 class MockTaskRepository extends Mock implements TaskRepository {}
+
 class MockTaskViewModel extends Mock implements TaskViewModel {}
-
-
 
 /// In-memory implementation mirroring the SQLite data source behavior.
 class FakeTaskLocalDataSource implements TaskLocalDataSource {
@@ -201,7 +202,10 @@ void main() {
     expect(task.syncState, TaskSyncState.created);
     expect(task.remoteId, isNull);
     verifyNever(
-      () => mockHttp.postData(path: any(named: 'path'), body: any(named: 'body')),
+      () => mockHttp.postData(
+        path: any(named: 'path'),
+        body: any(named: 'body'),
+      ),
     );
   });
 
@@ -214,11 +218,14 @@ void main() {
           (created as SuccessResult<TaskModel, TaskException>).value.id;
 
       online = true;
-      when(() => mockHttp.postData(path: ApiConstant.tasks, body: any(named: 'body')))
-          .thenAnswer(
-            (_) async =>
-                (statusCode: 201, data: json(99, title: 'A'), error: null),
-          );
+      when(
+        () => mockHttp.postData(
+          path: ApiConstant.tasks,
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer(
+        (_) async => (statusCode: 201, data: json(99, title: 'A'), error: null),
+      );
       when(() => mockHttp.getData(path: ApiConstant.tasks)).thenAnswer(
         (_) async =>
             (statusCode: 200, data: [json(99, title: 'A')], error: null),
@@ -326,7 +333,10 @@ void main() {
     await repository.createTask(title: 'A', content: 'B');
     online = true;
     when(
-      () => mockHttp.postData(path: ApiConstant.tasks, body: any(named: 'body')),
+      () => mockHttp.postData(
+        path: ApiConstant.tasks,
+        body: any(named: 'body'),
+      ),
     ).thenAnswer((_) async => (statusCode: null, data: null, error: 'timeout'));
 
     expect(await repository.syncTasks(), isFalse);

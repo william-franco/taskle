@@ -11,11 +11,12 @@ import 'package:taskle_app/src/common/services/http_service.dart';
 import 'package:taskle_app/src/features/tasks/repositories/task_repository.dart';
 
 class MockConnectionService extends Mock implements ConnectionService {}
+
 class MockHttpService extends Mock implements HttpService {}
+
 class MockTaskRepository extends Mock implements TaskRepository {}
+
 class MockTaskViewModel extends Mock implements TaskViewModel {}
-
-
 
 void main() {
   late MockTaskRepository mockRepository;
@@ -31,12 +32,8 @@ void main() {
   );
 
   setUpAll(() {
-    registerFallbackValue(
-      ErrorResult(error: TaskException('dummy')),
-    );
-    registerFallbackValue(
-      ErrorResult(error: TaskException('dummy')),
-    );
+    registerFallbackValue(ErrorResult(error: TaskException('dummy')));
+    registerFallbackValue(ErrorResult(error: TaskException('dummy')));
   });
 
   setUp(() {
